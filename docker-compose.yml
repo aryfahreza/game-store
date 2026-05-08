@@ -1,0 +1,79 @@
+services:
+
+  # =========================
+  # AUTH DATABASE
+  # =========================
+  auth-db:
+    image: postgres:16
+    container_name: auth-db
+    environment:
+      POSTGRES_USER: auth_user
+      POSTGRES_PASSWORD: auth_pass
+      POSTGRES_DB: auth_db
+    ports:
+      - "5433:5432"
+    volumes:
+      - auth-db-data:/var/lib/postgresql/data
+
+  # =========================
+  # GAME DATABASE
+  # =========================
+  game-db:
+    image: postgres:16
+    container_name: game-db
+    environment:
+      POSTGRES_USER: game_user
+      POSTGRES_PASSWORD: game_pass
+      POSTGRES_DB: game_db
+    ports:
+      - "5434:5432"
+    volumes:
+      - game-db-data:/var/lib/postgresql/data
+
+  # =========================
+  # REDIS
+  # =========================
+  redis:
+    image: redis:7
+    container_name: redis-cache
+    ports:
+      - "6379:6379"
+
+  # =========================
+  # AUTH SERVICE
+  # =========================
+  auth-service:
+    build: ./auth
+    container_name: auth-service
+    ports:
+      - "8081:8081"
+    depends_on:
+      - auth-db
+
+  # =========================
+  # GAME SERVICE
+  # =========================
+  game-service:
+    build: ./game
+    container_name: game-service
+    ports:
+      - "8082:8082"
+    depends_on:
+      - game-db
+      - redis
+
+  # =========================
+  # GATEWAY
+  # =========================
+  gateway:
+    build: ./api-gateway
+    container_name: gateway
+    ports:
+      - "8080:8080"
+    depends_on:
+      - auth-service
+      - game-service
+
+volumes:
+  auth-db-data:
+  game-db-data:
